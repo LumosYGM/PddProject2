@@ -1,57 +1,58 @@
 package com.PddBackend;
+import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpHandler;
+import com.sun.net.httpserver.HttpExchange;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 public class Main {
-    public static void main(String[] args) {
-        // 1. 实例化PddService
-        PddService service = new PddService();
+    public static void main(String[] args) throws IOException {
+        HttpServer server = HttpServer.create(new java.net.InetSocketAddress(8080), 0);
 
-        System.out.println("=== 拼多多后端启动 ===");
-        System.out.println();
+        // 访问首页，返回 Pdd.html
+        server.createContext("/", new HttpHandler() {
+            @Override
+            public void handle(HttpExchange exchange) throws IOException {
+                File html = new File("web/Pdd.html");
+                byte[] data = Files.readAllBytes(Paths.get(html.getAbsolutePath()));
 
-        // 2. 测试价格查询
-        System.out.println("1. 价格查询测试：");
-        System.out.println("小米14价格：¥" + service.getPrice("小米14"));
-        System.out.println("不存在的商品价格：" + service.getPrice("电脑"));
-        System.out.println();
+                exchange.getResponseHeaders().add("Content-Type", "text/html;charset=utf-8");
+                exchange.sendResponseHeaders(200, data.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(data);
+                }
+            }
+        });
 
-        // 3. 测试添加到购物车
-        System.out.println("2. 添加购物车测试：");
-        System.out.println("添加小米14： " + service.addCart("小米14", 2));
-        System.out.println("添加AirPods： " + service.addCart("AirPods", 1));
-        System.out.println("添加快充线： " + service.addCart("快充线", 3));
-        System.out.println("添加不存在的商品： " + service.addCart("平板", 1));
-        System.out.println("添加无效数量： " + service.addCart("充电宝", 0));
-        System.out.println();
+        // 前端调用的接口
+        server.createContext("/api/runPdd", new HttpHandler() {
+            @Override
+            public void handle(HttpExchange exchange) throws IOException {
+                // 这里是你的购物车逻辑
+                PddService service = new PddService();
+                service.addCart("苹果15", 1);
+                service.addCart("红米K80", 2);
+                service.addCart("无线耳机", 1);
 
-        // 4. 查看购物车
-        System.out.println("3. 购物车状态：");
-        System.out.println("商品种类：" + service.getCartItemCount());
-        System.out.println("商品总数：" + service.getTotalQuantity());
-        System.out.println("总价：¥" + service.calcTotal());
-        System.out.println();
+                String info = "商品种类：" + service.getCartItemCount() + "\n";
+                info += "商品总数：" + service.getTotalQuantity() + "\n";
+                info += "总价：¥" + service.calcTotal() + "\n";
+                info += "下单结果：" + service.order();
 
-        // 5. 下单
-        System.out.println("4. 下单测试：");
-        System.out.println(service.order());
-        System.out.println();
+                byte[] res = info.getBytes();
+                exchange.getResponseHeaders().add("Content-Type", "text/plain;charset=utf-8");
+                exchange.sendResponseHeaders(200, res.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(res);
+                }
+            }
+        });
 
-        // 6. 第二次添加和下单车测试
-        System.out.println("5. 第二次购物测试：");
-        service.addCart("苹果15", 1);
-        service.addCart("红米K80", 2);
-        service.addCart("无线耳机", 1);
-        System.out.println("商品种类：" + service.getCartItemCount());
-        System.out.println("商品总数：" + service.getTotalQuantity());
-        System.out.println("总价：¥" + service.calcTotal());
-        System.out.println();
-        System.out.println(service.order());
-        System.out.println();
-
-        // 7. 测试空购物车下单
-        System.out.println("6. 空购物车测试：");
-        System.out.println(service.order());
-        System.out.println();
-
-        System.out.println("=== 测试完成 ===");
+        server.start();
+        System.out.println("✅ 服务器启动成功：http://localhost:8080");
     }
 }
