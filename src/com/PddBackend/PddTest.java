@@ -2,7 +2,7 @@ package com.PddBackend;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public class PddTest {
-    PddService p = new PddService();
+    private PddService p = new PddService();
 
     @Test
     public void testPrice() {
